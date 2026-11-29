@@ -1,0 +1,984 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="An interactive six-step course from the unit circle to rotation matrices, behind a rainy forest window, with a snowman thermometer and soft sine-wave music.">
+<meta name="theme-color" content="#0f1b18">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f1b18'/%3E%3Cpath d='M3 16c3.3-9 6.7-9 10 0s6.7 9 10 0' fill='none' stroke='%23ffaa6e' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
+<title>Sine, Cosine, Rotation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Sora:wght@500;600;700&display=swap">
+<style>
+/* Layout: looking out of a rainy cabin window into a pine forest. Content sits on frosted glass panes, six chapters from formula to application. Single dark theme by design. */
+:root{
+  color-scheme:dark;
+  --bg:#0f1b18; --ink:#eef4f1; --muted:#d0ddd8; --line:#8fb3a8; --grid:rgba(190,215,207,0.10); --surface:#16231f;
+  --cos:#7cc4ff; --sin:#ffaa6e; --helix:#cfaeff;
+  --ax-x:#ff7fab; --ax-y:#72e2b0; --ax-z:#cfaeff;
+  --glass:rgba(12,24,21,0.48); --glass-hi:rgba(255,255,255,0.07); --glass-edge:rgba(255,255,255,0.20);
+  --wood:#2a1f17;
+  --font-display:"Sora","Segoe UI",system-ui,sans-serif;
+  --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+/* isolation gives body its own stacking context, so the fixed forest canvas and window frame (negative z-index) paint above body's background instead of behind it */
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15.5px;line-height:1.6;isolation:isolate;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 56px}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:-2;display:block}
+.frame{position:fixed;inset:0;z-index:-1;pointer-events:none;border:clamp(6px,1.2vw,14px) solid var(--wood);box-shadow:inset 0 0 0 2px rgba(0,0,0,.35),inset 0 0 60px rgba(0,0,0,.45)}
+.frame::before,.frame::after{content:"";position:absolute;background:var(--wood);box-shadow:0 0 0 1px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.35)}
+.frame::before{top:0;bottom:0;left:50%;width:clamp(5px,.8vw,10px);transform:translateX(-50%)}
+.frame::after{left:0;right:0;top:44%;height:clamp(5px,.8vw,10px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--font-display);text-wrap:balance;margin:0;letter-spacing:-0.01em}
+h1{font-size:clamp(30px,4.6vw,48px);line-height:1.08;font-weight:700}
+h2{font-size:clamp(21px,2.6vw,27px);font-weight:600}
+h3{font-size:16px;font-weight:600}
+p{margin:0}
+a{color:var(--ink)}
+.c{color:var(--cos);font-weight:600}.s{color:var(--sin);font-weight:600}.h{color:var(--helix);font-weight:600}
+
+.glass{background:linear-gradient(140deg,var(--glass-hi),rgba(255,255,255,0.03) 60%),var(--glass);
+  -webkit-backdrop-filter:blur(9px) saturate(1.3);backdrop-filter:blur(9px) saturate(1.3);
+  border:1px solid var(--glass-edge);border-radius:18px;box-shadow:0 12px 36px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.14)}
+
+/* hero */
+header.top{padding-block:clamp(48px,10vh,110px) 12px;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:20px;align-items:stretch}
+@media (max-width:880px){header.top{grid-template-columns:minmax(0,1fr)}}
+.intro{padding:clamp(20px,3vw,32px);display:grid;gap:16px;align-content:start}
+.eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted);font-weight:600}
+.lede{color:var(--muted);font-size:16.5px;max-width:62ch}
+.lede b{color:var(--ink);font-weight:600}
+.toc{display:flex;flex-wrap:wrap;gap:8px}
+.toc a{text-decoration:none;font-size:13px;padding:7px 12px;border-radius:999px;border:1px solid var(--glass-edge);background:rgba(255,255,255,.06)}
+.toc a:hover{background:rgba(255,255,255,.14)}
+.toc a span{font-family:var(--font-mono);color:var(--muted);margin-right:6px}
+
+.snow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;align-items:end}
+@media (max-width:480px){.snow{grid-template-columns:minmax(0,1fr)}}
+.snow svg{width:100%;max-width:260px;height:auto;justify-self:center;overflow:visible;filter:drop-shadow(0 14px 18px rgba(0,0,0,.4))}
+.temp{display:grid;gap:8px;align-content:center;padding:16px}
+.temp .big{font-family:var(--font-display);font-size:clamp(40px,6vw,56px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+.temp .place{font-size:14px}
+.temp .status{font-size:12.5px;color:var(--muted)}
+.temp .feel{font-size:13.5px;color:var(--ink);background:rgba(255,255,255,.07);border-radius:10px;padding:8px 10px}
+
+/* chapters */
+section.ch{margin-top:clamp(56px,9vw,112px);padding:clamp(18px,2.6vw,28px);display:grid;gap:18px;scroll-margin-top:20px}
+.sec-head{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;align-items:baseline}
+.step{font-family:var(--font-mono);font-size:13px;color:var(--ink);border:1px solid var(--glass-edge);background:rgba(255,255,255,.08);border-radius:999px;width:30px;height:30px;display:grid;place-items:center;align-self:center}
+.sec-head p{grid-column:2;color:var(--muted);max-width:74ch}
+.kicker{grid-column:2;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);font-weight:600}
+.instrument{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+@media (max-width:920px){.instrument{grid-template-columns:minmax(0,1fr)}}
+.view{position:relative;background:rgba(6,14,12,.55);border:1px solid var(--glass-edge);border-radius:14px;overflow:hidden;aspect-ratio:16/10;max-width:100%;min-height:300px;touch-action:none}
+.view.sq{aspect-ratio:4/3}
+.view canvas{display:block;width:100%;height:100%}
+.viewbar{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.viewbar button{pointer-events:auto}
+.legend{position:absolute;left:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12.5px;color:var(--muted);pointer-events:none;background:rgba(6,14,12,.6);padding:4px 9px;border-radius:8px}
+.legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.hint{position:absolute;right:12px;bottom:12px;font-size:12px;color:var(--muted);pointer-events:none}
+
+button{font:inherit;font-size:13px;color:var(--ink);background:rgba(255,255,255,.07);border:1px solid var(--glass-edge);border-radius:999px;padding:6px 13px;cursor:pointer;min-height:32px;transition:background .18s}
+button:hover{background:rgba(255,255,255,.16)}
+button[aria-pressed="true"]{background:var(--ink);color:#10201b;border-color:var(--ink)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--helix);outline-offset:2px}
+
+.panel{background:rgba(255,255,255,.05);border:1px solid var(--glass-edge);border-radius:14px;padding:16px;display:grid;gap:14px;min-width:0}
+.panel h3{font-size:12.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);font-weight:600;font-family:var(--font-body)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.story{font-size:14px;background:rgba(0,0,0,.22);border-radius:10px;padding:10px 12px}
+.ctl{display:grid;gap:4px;font-size:13.5px}
+.ctl span{display:flex;justify-content:space-between;gap:8px}
+.ctl output{font-family:var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--cos)}
+.readout{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-family:var(--font-mono);font-size:13px;font-variant-numeric:tabular-nums;border-top:1px solid var(--glass-edge);padding-top:12px;margin:0}
+.readout dt{color:var(--muted)}
+.readout dd{margin:0;text-align:right}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.note{font-size:13px;color:var(--muted)}
+
+/* formula cards */
+.formulas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.fcard{background:rgba(255,255,255,.05);border:1px solid var(--glass-edge);border-radius:14px;padding:14px 16px;display:grid;gap:8px;align-content:start;min-width:0}
+.formula{font-family:var(--font-mono);font-size:15px;color:var(--ink);overflow-x:auto;white-space:nowrap;padding-bottom:2px}
+.fcard p{font-size:14px;color:var(--muted)}
+.check{font-family:var(--font-mono);font-size:12.5px;color:var(--ink);background:rgba(0,0,0,.25);border-radius:8px;padding:6px 9px;overflow-x:auto;white-space:nowrap}
+.check .lbl{color:var(--muted)}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 16px;font-size:14px}
+.terms div b{font-family:var(--font-mono);font-weight:500;margin-right:6px}
+.terms div{color:var(--muted)}
+.terms div b{color:var(--ink)}
+.bigf{font-family:var(--font-mono);font-size:clamp(16px,2.2vw,21px);padding:12px 16px;border-radius:12px;background:rgba(0,0,0,.25);overflow-x:auto;white-space:nowrap}
+.deriv{font-family:var(--font-mono);font-size:13.5px;line-height:1.9;background:rgba(0,0,0,.25);border-radius:12px;padding:12px 16px;overflow-x:auto;white-space:nowrap}
+.deriv .cm{color:var(--muted)}
+
+/* matrices */
+.mat{display:inline-grid;gap:2px 14px;padding:6px 12px;position:relative;font-family:var(--font-mono);font-size:13px;font-variant-numeric:tabular-nums}
+.mat::before,.mat::after{content:"";position:absolute;top:0;bottom:0;width:7px;border:1.5px solid var(--ink)}
+.mat::before{left:0;border-right:none}.mat::after{right:0;border-left:none}
+.m2{grid-template-columns:repeat(2,auto)}
+.m3{grid-template-columns:repeat(3,auto)}
+.mat .cell{display:grid;justify-items:end;line-height:1.2;padding:3px 4px;border-radius:4px}
+.mat .cell small{font-size:10.5px;opacity:.8}
+.eq{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-family:var(--font-mono);font-size:13px}
+.colhead{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;font-size:11px;text-align:right;padding:0 12px}
+.mathline{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);overflow-x:auto;white-space:nowrap}
+.mathline b{color:var(--ink);font-weight:500}
+
+/* applications */
+.daycard{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;align-items:center}
+@media (max-width:820px){.daycard{grid-template-columns:minmax(0,1fr)}}
+.dayview{position:relative;aspect-ratio:2/1;max-width:100%;min-height:200px;background:rgba(6,14,12,.55);border:1px solid var(--glass-edge);border-radius:14px;overflow:hidden}
+.dayview canvas{display:block;width:100%;height:100%}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.app{background:rgba(255,255,255,.05);border:1px solid var(--glass-edge);border-radius:14px;padding:14px 16px;display:grid;gap:7px;align-content:start;min-width:0}
+.app .tag{font-size:11.5px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+.app code{font-family:var(--font-mono);font-size:12.5px;background:rgba(0,0,0,.25);border-radius:8px;padding:5px 9px;justify-self:start;max-width:100%;overflow-x:auto;white-space:nowrap}
+.app p{font-size:14px;color:var(--muted)}
+footer{margin-top:clamp(56px,9vw,112px);padding:14px 18px;font-size:12.5px;color:var(--muted)}
+/* music player: floats inside the window frame, bottom right */
+.music{position:fixed;z-index:20;right:calc(clamp(16px,2.2vw,28px) + env(safe-area-inset-right,0px));bottom:calc(clamp(16px,2.2vw,28px) + env(safe-area-inset-bottom,0px));
+  display:flex;align-items:center;gap:10px;padding:7px 10px 7px 7px;border-radius:999px;max-width:calc(100vw - 40px)}
+.mplay{width:44px;height:44px;flex:none;border-radius:50%;padding:0;display:grid;place-items:center;background:var(--ink);color:#10201b;border:none}
+.mplay:hover{background:#ffffff}
+.mplay svg{width:20px;height:20px;fill:currentColor}
+.mplay .i-pause,.mplay[aria-pressed="true"] .i-play{display:none}
+.mplay[aria-pressed="true"] .i-pause{display:block}
+.music:not(.started) .mplay{animation:mpulse 2.6s ease-in-out infinite}
+@keyframes mpulse{0%,100%{box-shadow:0 0 0 0 rgba(238,244,241,.4)}50%{box-shadow:0 0 0 9px rgba(238,244,241,0)}}
+.minfo{display:grid;line-height:1.25;min-width:0}
+.mtitle{font-size:13px;font-weight:600;white-space:nowrap}
+.mnote{font-family:var(--font-mono);font-size:11.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.mscope{width:72px;height:28px;flex:none;display:block}
+.mvol{display:flex;align-items:center}
+.mvol input{width:84px}
+.mrain{flex:none}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:600px){.mscope,.mvol{display:none}}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;scroll-behavior:auto!important}.music .mplay{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<div class="frame" aria-hidden="true"></div>
+
+<header class="top wrap">
+  <div class="intro glass">
+    <p class="eyebrow">A short course in six steps · drag, slide, click</p>
+    <h1>Sine, cosine and the rotation matrix</h1>
+    <p class="lede">Every wave on this page is a circle in disguise. We start with two definitions on a circle, add the handful of formulas that follow from them, then use those same formulas to swing a robot arm, steer a drone and read the snowman's thermometer. Colour key: <span class="c">blue is cos</span> (across), <span class="s">orange is sin</span> (up).</p>
+    <nav class="toc" aria-label="Chapters">
+      <a href="#circle"><span>1</span>Unit circle</a>
+      <a href="#identities"><span>2</span>Core formulas</a>
+      <a href="#waves"><span>3</span>Waves</a>
+      <a href="#matrix"><span>4</span>Rotation matrix</a>
+      <a href="#space"><span>5</span>Rotation in 3D</a>
+      <a href="#uses"><span>6</span>Real world</a>
+    </nav>
+  </div>
+  <aside class="snow" aria-label="Snowman thermometer">
+    <svg viewBox="0 0 260 300" role="img" aria-labelledby="snowTitle">
+      <title id="snowTitle">Snowman holding a thermometer</title>
+      <defs>
+        <radialGradient id="snowG" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#ffffff"/><stop offset=".7" stop-color="#e6f0f5"/><stop offset="1" stop-color="#b8ccd8"/></radialGradient>
+        <linearGradient id="tubeG" x1="0" x2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset="1" stop-color="#d5e2ea" stop-opacity=".9"/></linearGradient>
+      </defs>
+      <ellipse id="puddle" cx="130" cy="290" rx="20" ry="7" fill="#9cc6e6" opacity=".0"/>
+      <ellipse cx="130" cy="287" rx="118" ry="13" fill="#e9f2f6" opacity=".85"/>
+      <g id="body">
+        <line x1="92" y1="148" x2="44" y2="112" stroke="#6b4a32" stroke-width="4" stroke-linecap="round"/>
+        <line x1="58" y1="122" x2="48" y2="100" stroke="#6b4a32" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="130" cy="232" r="55" fill="url(#snowG)"/>
+        <circle cx="130" cy="152" r="41" fill="url(#snowG)"/>
+        <circle cx="130" cy="88" r="31" fill="url(#snowG)"/>
+        <path d="M100 113 Q130 128 160 113 L160 123 Q130 138 100 123 Z" fill="#c9473f"/>
+        <path d="M146 124 L156 160 L144 162 L138 128 Z" fill="#a8362f"/>
+        <circle cx="130" cy="146" r="3.6" fill="#1b1d1f"/><circle cx="130" cy="164" r="3.6" fill="#1b1d1f"/><circle cx="130" cy="210" r="4" fill="#1b1d1f"/>
+        <circle cx="119" cy="81" r="3.6" fill="#1b1d1f"/><circle cx="141" cy="81" r="3.6" fill="#1b1d1f"/>
+        <path d="M130 89 L160 95 L130 97 Z" fill="#f08a3c"/>
+        <path id="mouth" d="M119 101 Q130 108 141 101" fill="none" stroke="#1b1d1f" stroke-width="2.6" stroke-linecap="round"/>
+        <path id="sweat" d="M106 70 q-5 8 0 11 q5 -3 0 -11 Z" fill="#9cd2ff" opacity="0"/>
+        <path d="M100 66 Q130 40 160 66 Z" fill="#3b5e8c"/><rect x="98" y="62" width="64" height="8" rx="4" fill="#2c4a72"/><circle cx="130" cy="44" r="6" fill="#e9f2f6"/>
+        <line x1="168" y1="148" x2="204" y2="126" stroke="#6b4a32" stroke-width="4" stroke-linecap="round"/>
+        <g transform="translate(200 18)">
+          <rect x="0" y="0" width="18" height="122" rx="9" fill="url(#tubeG)" stroke="#9fb4c2" stroke-width="1.2"/>
+          <rect id="merc" x="5" y="70" width="8" height="58" rx="4" fill="#e2483d"/>
+          <circle cx="9" cy="132" r="14" fill="#e2483d" stroke="#9fb4c2" stroke-width="1.2"/>
+          <g id="ticks" font-family="IBM Plex Mono, monospace" font-size="8" fill="#eef4f1"></g>
+        </g>
+        <circle cx="206" cy="128" r="6" fill="#e6f0f5"/>
+      </g>
+    </svg>
+    <div class="temp glass">
+      <div class="big" id="tBig" aria-live="polite">12.0°C</div>
+      <div class="place" id="tPlace">Example value</div>
+      <div class="feel" id="tFeel"></div>
+      <label class="ctl"><span>Set temperature<output id="tOut"></output></span><input type="range" id="tSet" min="-20" max="40" step="0.5" value="12"></label>
+      <div class="row"><button type="button" id="locBtn">Use my location</button><button type="button" id="unitBtn">°F</button></div>
+      <div class="status" id="tStatus">Asking your browser for your location…</div>
+    </div>
+  </aside>
+</header>
+
+<!-- 1 · UNIT CIRCLE -->
+<section class="wrap ch glass" id="circle">
+  <div class="sec-head"><span class="step">1</span><h2>Two definitions on a circle</h2>
+    <p class="kicker">Formula → theory</p>
+    <p>Draw a circle of radius 1 around the origin. Walk around it by an angle θ, measured counter-clockwise from the right. Wherever you stop, your <span class="c">x</span> coordinate is called <span class="c">cos θ</span> and your <span class="s">y</span> coordinate is called <span class="s">sin θ</span>. That's the whole definition. Drag the point.</p></div>
+  <div class="formulas">
+    <div class="fcard"><div class="formula"><span class="c">cos θ</span> = x,  <span class="s">sin θ</span> = y</div><p>Coordinates of the point at angle θ on a circle of radius 1. Both stay between −1 and 1, because you never leave the circle.</p></div>
+    <div class="fcard"><div class="formula">cos θ = adj/hyp,  sin θ = opp/hyp</div><p>The school version (SOH CAH TOA). Same thing: the radius is the hypotenuse, the across-leg is adjacent, the up-leg is opposite. On a bigger circle of radius r, the point is (r·cos θ, r·sin θ).</p></div>
+    <div class="fcard"><div class="formula">360° = 2π rad,  1 rad ≈ 57.3°</div><p>Radians measure angle by the arc you walked. One full lap of a unit circle is 2π long. Calculators, code and physics use radians.</p></div>
+  </div>
+  <div class="instrument">
+    <div class="view sq" id="ucView"><canvas id="ucCanvas"></canvas>
+      <div class="legend"><span><i style="background:var(--cos)"></i>cos θ = x</span><span><i style="background:var(--sin)"></i>sin θ = y</span></div>
+      <div class="hint">drag the point</div>
+    </div>
+    <aside class="panel">
+      <div style="display:grid;gap:8px"><h3>Special angles</h3>
+        <div class="chips" id="ucChips"></div></div>
+      <dl class="readout" id="readUC"></dl>
+      <p class="note">Exact values appear for the special angles. They are worth remembering: 30°, 45° and 60° come from half an equilateral triangle and half a square.</p>
+    </aside>
+  </div>
+</section>
+
+<!-- 2 · IDENTITIES -->
+<section class="wrap ch glass" id="identities">
+  <div class="sec-head"><span class="step">2</span><h2>The six formulas everything else uses</h2>
+    <p class="kicker">Formula → why it's true → check it</p>
+    <p>Each one follows from the circle picture. The bottom line of every card checks the formula live, using the angle θ you set in chapter 1 and β = 30°.</p></div>
+  <div class="formulas" id="idCards"></div>
+</section>
+
+<!-- 3 · WAVES -->
+<section class="wrap ch glass" id="waves">
+  <div class="sec-head"><span class="step">3</span><h2>Let the angle grow with time and you get a wave</h2>
+    <p class="kicker">Formula → theory → first applications</p>
+    <p>Spin the point at a steady speed, so θ grows with time. Slide it forward as it spins and it draws a <span class="h">helix</span>. Its shadow on the wall is a <span class="s">sine</span> wave and its shadow on the floor is a <span class="c">cosine</span> wave. Use the camera buttons to see the same object as a circle, a sine and a cosine.</p></div>
+  <div class="bigf">y(t) = A · sin(2π·f·t + φ)</div>
+  <div class="terms">
+    <div><b>A</b>amplitude: the radius, the peak height</div>
+    <div><b>f</b>frequency: turns per second (Hz)</div>
+    <div><b>T = 1/f</b>period: seconds per turn</div>
+    <div><b>ω = 2πf</b>angular speed: radians per second</div>
+    <div><b>φ</b>phase: the starting angle</div>
+  </div>
+  <div class="instrument">
+    <div class="view" id="helixView">
+      <div class="viewbar" role="group" aria-label="Camera view">
+        <button type="button" data-view="free" aria-pressed="true">3D</button>
+        <button type="button" data-view="front">Down the time axis → circle</button>
+        <button type="button" data-view="side">Face the wall → sin</button>
+        <button type="button" data-view="top">From above → cos</button>
+      </div>
+      <div class="legend"><span><i style="background:var(--helix)"></i>point over time</span><span><i style="background:var(--sin)"></i>wall = A·sin θ</span><span><i style="background:var(--cos)"></i>floor = A·cos θ</span></div>
+    </div>
+    <aside class="panel">
+      <div style="display:grid;gap:8px"><h3>What is spinning?</h3>
+        <div class="chips" role="group" aria-label="Real-world scenario">
+          <button type="button" data-scen="ferris" aria-pressed="true">Ferris wheel</button>
+          <button type="button" data-scen="ac">Mains power</button>
+          <button type="button" data-scen="spring">Spring</button>
+          <button type="button" data-scen="iq">Wi-Fi signal</button>
+        </div>
+        <p class="story" id="story"></p>
+      </div>
+      <label class="ctl"><span><span id="fLabel">Turns per second (f)</span><output id="fOut"></output></span><input type="range" id="f" min="0.05" max="1.5" step="0.01" value="0.25"></label>
+      <label class="ctl"><span><span id="aLabel">Radius (A)</span><output id="aOut"></output></span><input type="range" id="a" min="0.4" max="2" step="0.01" value="1.5"></label>
+      <label class="ctl"><span>Starting angle (phase φ)<output id="pOut"></output></span><input type="range" id="p" min="0" max="360" step="1" value="0"></label>
+      <dl class="readout" id="readA"></dl>
+      <div class="row"><button type="button" id="playA">Pause</button><button type="button" id="stepA">Step +15°</button></div>
+    </aside>
+  </div>
+</section>
+
+<!-- 4 · ROTATION MATRIX -->
+<section class="wrap ch glass" id="matrix">
+  <div class="sec-head"><span class="step">4</span><h2>Turning a point: the rotation matrix</h2>
+    <p class="kicker">Derivation → matrix → robot arm</p>
+    <p>The two angle-addition formulas from chapter 2 tell you exactly where a point lands after you turn it. Written as a grid, they are the rotation matrix.</p></div>
+  <div class="deriv">
+    <span class="cm">point at angle α, distance r:</span>   x = r·cos α,  y = r·sin α<br>
+    <span class="cm">turn it by θ, new angle α+θ:</span>    x′ = r·cos(α+θ) = r·cos α·cos θ − r·sin α·sin θ = <b>x·cos θ − y·sin θ</b><br>
+    <span style="visibility:hidden">turn it by θ, new angle α+θ:</span>    y′ = r·sin(α+θ) = r·sin α·cos θ + r·cos α·sin θ = <b>x·sin θ + y·cos θ</b><br>
+    <span class="cm">as a matrix:</span>   [x′, y′] = [[<span class="c">cos θ</span>, <span class="s">−sin θ</span>], [<span class="s">sin θ</span>, <span class="c">cos θ</span>]] · [x, y]
+  </div>
+  <p class="note" style="max-width:74ch">A robot arm uses this at every joint. Move the sliders, or click anywhere in the view and the arm works out the joint angles that reach that point (inverse kinematics).</p>
+  <div class="instrument">
+    <div class="view" id="armView"><canvas id="armCanvas"></canvas>
+      <div class="legend"><span><i style="background:var(--cos)"></i>across = L·cos θ</span><span><i style="background:var(--sin)"></i>up = L·sin θ</span><span><i style="background:var(--ax-x)"></i>column 1</span><span><i style="background:var(--ax-y)"></i>column 2</span></div>
+      <div class="hint">click to reach</div>
+    </div>
+    <aside class="panel">
+      <label class="ctl"><span>Shoulder θ₁<output id="t1Out"></output></span><input type="range" id="t1" min="-180" max="180" step="1" value="50"></label>
+      <label class="ctl"><span>Elbow θ₂<output id="t2Out"></output></span><input type="range" id="t2" min="-160" max="160" step="1" value="-60"></label>
+      <div style="display:grid;gap:6px"><h3>Shoulder matrix R(θ₁)</h3>
+        <div class="eq"><span>R(θ₁) =</span><div class="mat m2" id="mArm"></div></div>
+        <p class="note">Column 1 is where the arm's "forward" points; column 2 is its "left".</p>
+      </div>
+      <div style="display:grid;gap:4px">
+        <div class="mathline" id="elbowLine"></div>
+        <div class="mathline" id="handLine"></div>
+        <div class="mathline" id="composeLine"></div>
+      </div>
+      <dl class="readout" id="readB"></dl>
+      <div class="row"><button type="button" id="waveB">Wave hello</button></div>
+    </aside>
+  </div>
+</section>
+
+<!-- 5 · 3D -->
+<section class="wrap ch glass" id="space">
+  <div class="sec-head"><span class="step">5</span><h2>Rotation in 3D: how a drone or phone knows which way it faces</h2>
+    <p class="kicker">Three 2D turns → one 3×3 matrix</p>
+    <p>Yaw turns around the vertical axis, pitch tips the nose up or down, roll banks the wings. Each is the 2D matrix from chapter 4 acting on two of the three axes. Multiply them and you get one 3×3 matrix whose columns are where the body's nose, left side and top point.</p></div>
+  <div class="formulas">
+    <div class="fcard"><div class="formula">R<sub>z</sub>(ψ) = [[cos ψ, −sin ψ, 0], [sin ψ, cos ψ, 0], [0, 0, 1]]</div><p>Yaw: the 2D rotation in the ground plane. Height doesn't change, so the last row and column are just 0, 0, 1.</p></div>
+    <div class="fcard"><div class="formula">Rᵀ · R = I,  det R = 1</div><p>Columns are length 1 and at right angles to each other, so a rotation never stretches or mirrors. Undoing it is just the transpose, which is why games and flight controllers can afford it thousands of times a second.</p></div>
+    <div class="fcard"><div class="formula">R<sub>z</sub> · R<sub>y</sub> ≠ R<sub>y</sub> · R<sub>z</sub></div><p>Order matters in 3D. Turn a book 90° flat then tip it forward, and compare with doing it the other way round. That's why the formula fixes the order: yaw, then pitch, then roll.</p></div>
+  </div>
+  <div class="instrument">
+    <div class="view" id="droneView">
+      <div class="legend"><span><i style="background:var(--ax-x)"></i>nose (col 1)</span><span><i style="background:var(--ax-y)"></i>left (col 2)</span><span><i style="background:var(--ax-z)"></i>top (col 3)</span></div>
+      <div class="hint">drag to orbit</div>
+    </div>
+    <aside class="panel">
+      <label class="ctl"><span>Yaw ψ (heading)<output id="yOut"></output></span><input type="range" id="yaw" min="-180" max="180" step="1" value="30"></label>
+      <label class="ctl"><span>Pitch θ (nose up +)<output id="ptOut"></output></span><input type="range" id="pitch" min="-90" max="90" step="1" value="15"></label>
+      <label class="ctl"><span>Roll φ (bank right +)<output id="rOut"></output></span><input type="range" id="roll" min="-180" max="180" step="1" value="20"></label>
+      <div style="display:grid;gap:6px"><h3>R = R<sub>z</sub>(ψ) · R<sub>y</sub>(θ) · R<sub>x</sub>(φ)</h3>
+        <div class="colhead"><span style="color:var(--ax-x)">nose</span><span style="color:var(--ax-y)">left</span><span style="color:var(--ax-z)">top</span></div>
+        <div class="mat m3" id="mDrone" style="justify-self:start"></div>
+      </div>
+      <dl class="readout" id="readC"></dl>
+      <div class="row"><button type="button" id="flyC">Demo flight</button><button type="button" id="resetC">Level</button></div>
+    </aside>
+  </div>
+</section>
+
+<!-- 6 · APPLICATIONS -->
+<section class="wrap ch glass" id="uses">
+  <div class="sec-head"><span class="step">6</span><h2>Where you already use this</h2>
+    <p class="kicker">Practical applications</p>
+    <p>Start with the snowman. Over a day, temperature rises and falls in a rough sine wave: coolest near dawn, warmest mid-afternoon. With live data the dots are today's real hourly forecast for your location; the curve is the one-line sine model.</p></div>
+  <div class="daycard">
+    <div class="dayview"><canvas id="dayCanvas"></canvas></div>
+    <div style="display:grid;gap:10px">
+      <div class="bigf" style="font-size:15px">T(h) = T̄ + A · sin(2π·(h − 9)/24)</div>
+      <dl class="readout" id="readDay" style="border-top:none;padding-top:0"></dl>
+      <p class="note">T̄ is the day's average and A is half the gap between the high and the low. The "− 9" is a phase shift that puts the peak at 3 pm. Swap 24 hours for 365 days and the same formula describes the seasons.</p>
+    </div>
+  </div>
+  <div class="apps">
+    <div class="app"><span class="tag">Waves · ch. 3</span><h3>Electricity from the wall</h3><code>v(t) = 325·sin(2π·50·t) V</code><p>A generator coil spins in a magnet. The voltage is the wall shadow of that spin: 230 V RMS, 325 V peak, 50 turns a second (60 in North America).</p></div>
+    <div class="app"><span class="tag">Waves · ch. 3</span><h3>Music and MP3s</h3><code>A4: p(t) = A·sin(2π·440·t)</code><p>Every pure note is a sine wave. MP3, AAC and JPEG store sound and pictures as sums of cosine waves and drop the ones you can't notice. The soft music on this page (play button, bottom right) is built only from sine waves, live in your browser.</p></div>
+    <div class="app"><span class="tag">Circle · ch. 1</span><h3>Car engines</h3><code>piston ≈ r·cos θ</code><p>The crankshaft turns in a circle; the piston rides its cosine shadow up and down. Straight-line pushes become a turning wheel.</p></div>
+    <div class="app"><span class="tag">2D matrix · ch. 4</span><h3>Rotating a photo</h3><code>x′ = x·cos θ − y·sin θ</code><p>When you rotate an image or your screen turns sideways, every pixel goes through the 2×2 rotation matrix.</p></div>
+    <div class="app"><span class="tag">3D matrix · ch. 5</span><h3>GPS and satellites</h3><code>(r·cos ωt, r·sin ωt) → R·p</code><p>A satellite circles in its orbital plane; a rotation matrix tilts that plane into Earth's frame so your phone can work out where you are.</p></div>
+    <div class="app"><span class="tag">Phase · ch. 2–3</span><h3>Wi-Fi, 4G and 5G</h3><code>s(t) = I·cos ωt + Q·sin ωt</code><p>Radios send a cosine and a sine at once. Where the point lands on the circle, its angle and distance, encodes the bits.</p></div>
+  </div>
+</section>
+
+<footer class="wrap glass">Temperatures from <a href="https://open-meteo.com" rel="noopener">Open-Meteo</a> when your browser shares its location; your position is rounded to about 1 km and sent only to that service. The music is generated live in your browser from sine waves, so nothing is downloaded. Angles in degrees unless marked; 360° = 2π radians.</footer>
+
+<div class="music glass" id="music" role="group" aria-label="Background music">
+  <button type="button" class="mplay" id="mPlay" aria-pressed="false" aria-label="Play soft music">
+    <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6L19 12z"/></svg>
+    <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg>
+  </button>
+  <div class="minfo"><span class="mtitle" id="mTitle">Soft music</span><span class="mnote" id="mNote">made of sine waves</span></div>
+  <canvas class="mscope" id="mScope" aria-hidden="true"></canvas>
+  <label class="mvol"><span class="sr">Music volume</span><input type="range" id="mVol" min="0" max="1" step="0.01" value="0.6"></label>
+  <button type="button" class="mrain" id="mRain" aria-pressed="true">Rain</button>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+const TAU=Math.PI*2, D=Math.PI/180;
+const reduceMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#888';
+const f3=v=>(v<0?'−':' ')+Math.abs(v).toFixed(3);
+const f2=v=>(v<0?'−':'')+Math.abs(v).toFixed(2);
+const deg=r=>Math.round(((r/D)%360+360)%360);
+const has3D=typeof THREE!=='undefined'&&THREE.OrbitControls;
+const visible=new Map();
+const io=new IntersectionObserver(es=>es.forEach(e=>visible.set(e.target.id,e.isIntersecting)));
+['ucView','helixView','armView','droneView'].forEach(id=>{visible.set(id,true);io.observe($(id));});
+function fitCanvas(cv){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return null;const dpr=Math.min(devicePixelRatio||1,2);cv.width=w*dpr;cv.height=h*dpr;const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);return{w,h,c};}
+
+/* ───────── BACKGROUND: rain on a window, forest outside ───────── */
+const bg=$('bg'),bx=bg.getContext('2d');
+let forest=null,fogged=null,beadLayer=null,trails=[],sliders=[],streaks=[],BW=0,BH=0;
+function rng(seed){let s=seed;return()=>(s=(s*16807)%2147483647)/2147483647;}
+function pine(f,x,base,w,h){f.beginPath();const tiers=4;for(let t=0;t<tiers;t++){const ty=base-h*(t/tiers)*0.82,tw=w*(1-t/tiers*0.65);f.moveTo(x-tw/2,ty);f.lineTo(x,ty-h*0.36);f.lineTo(x+tw/2,ty);}f.fill();f.fillRect(x-w*0.035,base-h*0.04,w*0.07,h*0.07);}
+function newSlider(R){return{x:R()*BW,y:R()*BH*0.6,r:4+R()*5,v:0,wait:R()*6,lastY:0};}
+function buildBg(){
+  BW=innerWidth;BH=innerHeight;if(!BW||!BH){fogged=null;return;}bg.width=BW;bg.height=BH;
+  forest=document.createElement('canvas');forest.width=BW;forest.height=BH;const f=forest.getContext('2d');
+  const g=f.createLinearGradient(0,0,0,BH);g.addColorStop(0,'#33484b');g.addColorStop(.3,'#5d726d');g.addColorStop(.45,'#7a8f89');g.addColorStop(.75,'#2f4239');g.addColorStop(1,'#131e1a');
+  f.fillStyle=g;f.fillRect(0,0,BW,BH);
+  const R=rng(11);
+  const layers=[{y:.47,h:.22,c:'#5b726c',n:46},{y:.56,h:.30,c:'#41584f',n:34},{y:.67,h:.42,c:'#2a3f37',n:24},{y:.81,h:.62,c:'#13211b',n:14}];
+  layers.forEach(L=>{
+    const m=f.createLinearGradient(0,BH*(L.y-.2),0,BH*L.y);m.addColorStop(0,'rgba(175,195,190,0)');m.addColorStop(1,'rgba(190,206,201,.2)');f.fillStyle=m;f.fillRect(0,BH*(L.y-.2),BW,BH*.2);
+    f.fillStyle=L.c;f.fillRect(0,BH*L.y,BW,BH);
+    const n=Math.round(L.n*Math.max(.6,BW/1400));
+    for(let i=0;i<n;i++){const h=BH*L.h*(.55+R()*.6);pine(f,R()*BW*1.1-BW*.05,BH*L.y+R()*BH*.03,h*(.28+R()*.1),h);}
+  });
+  fogged=document.createElement('canvas');fogged.width=BW;fogged.height=BH;const q=fogged.getContext('2d');
+  q.filter='blur(3px)';q.drawImage(forest,0,0);q.filter='none';q.fillStyle='rgba(190,208,205,.06)';q.fillRect(0,0,BW,BH);
+  // drops that sit still are drawn once into their own transparent layer
+  beadLayer=document.createElement('canvas');beadLayer.width=BW;beadLayer.height=BH;const bl=beadLayer.getContext('2d');
+  const n=Math.round(BW*BH/5000);for(let i=0;i<n;i++){drop(bl,{x:R()*BW,y:R()*BH,r:1.2+Math.pow(R(),2.2)*9},1);}
+  sliders=[];for(let i=0;i<Math.round(BW/80);i++)sliders.push(newSlider(R));
+  streaks=[];for(let i=0;i<140;i++)streaks.push({x:R()*BW,y:R()*BH,len:10+R()*22,spd:500+R()*400});
+  trails=[];drawBg(0);
+}
+function drop(c,d,alpha,cheap){
+  const r=d.r;
+  if(cheap||r<1.8){c.fillStyle=`rgba(225,238,240,${0.38*alpha})`;c.beginPath();c.arc(d.x,d.y,r,0,TAU);c.fill();
+    if(r>=1.2){c.fillStyle=`rgba(255,255,255,${0.55*alpha})`;c.beginPath();c.arc(d.x-r*.3,d.y-r*.3,r*.3,0,TAU);c.fill();}return;}
+  // each drop acts as a tiny lens: a sharp, upside-down view of the forest behind it
+  c.save();c.globalAlpha=alpha;c.beginPath();c.arc(d.x,d.y,r,0,TAU);c.clip();
+  const s=Math.min(r*5,BW/2,BH/2),sx=Math.max(0,Math.min(BW-2*s,d.x-s)),sy=Math.max(0,Math.min(BH-2*s,d.y-s));
+  c.translate(d.x,d.y);c.scale(1,-1);c.drawImage(forest,sx,sy,2*s,2*s,-r,-r,2*r,2*r);c.restore();
+  c.globalAlpha=alpha;
+  c.beginPath();c.arc(d.x,d.y+r*0.1,r,0,TAU);c.strokeStyle='rgba(0,0,0,.32)';c.lineWidth=Math.max(.7,r*.16);c.stroke();
+  c.fillStyle='rgba(255,255,255,.7)';c.beginPath();c.arc(d.x-r*.32,d.y-r*.38,r*.22,0,TAU);c.fill();
+  c.globalAlpha=1;
+}
+function drawBg(dt){
+  if(!fogged||!beadLayer)return;
+  bx.drawImage(fogged,0,0);
+  bx.strokeStyle='rgba(205,222,228,.24)';bx.lineWidth=1;bx.beginPath();
+  streaks.forEach(s=>{s.y+=s.spd*dt;if(s.y>BH){s.y=-s.len;s.x=Math.random()*BW;}bx.moveTo(s.x,s.y);bx.lineTo(s.x-s.len*.12,s.y+s.len);});bx.stroke();
+  bx.drawImage(beadLayer,0,0);
+  for(let i=trails.length-1;i>=0;i--){const t=trails[i];t.life-=dt*0.12;if(t.life<=0){trails.splice(i,1);continue;}drop(bx,t,t.life,true);}
+  sliders.forEach(sl=>{
+    if(sl.wait>0){sl.wait-=dt;}else{sl.v=Math.min(sl.v+dt*120,150);sl.y+=sl.v*dt;sl.x+=Math.sin(sl.y*0.04)*0.25;
+      if(sl.y-sl.lastY>9){trails.push({x:sl.x+(Math.random()-.5)*1.5,y:sl.y-sl.r,r:sl.r*(.25+Math.random()*.2),life:1});sl.lastY=sl.y;if(trails.length>400)trails.shift();}
+      if(sl.y>BH+12){Object.assign(sl,{x:Math.random()*BW,y:Math.random()*BH*.4,v:0,wait:1+Math.random()*7,r:4+Math.random()*5});sl.lastY=sl.y;}}
+    drop(bx,sl,1);
+  });
+}
+function safeBuild(){try{buildBg();}catch(e){fogged=null;}}
+let resizeT=null;addEventListener('resize',()=>{clearTimeout(resizeT);resizeT=setTimeout(safeBuild,150);});
+safeBuild();
+
+/* ───────── SNOWMAN + TEMPERATURE ───────── */
+const W={c:12,live:false,unit:/^en-US/.test(navigator.language||'')?'F':'C',hourly:null,place:''};
+try{const z=Intl.DateTimeFormat().resolvedOptions().timeZone||'';W.place=z.split('/').pop().replace(/_/g,' ');}catch(e){}
+const toU=c=>W.unit==='F'?c*9/5+32:c;
+const fmtT=c=>toU(c).toFixed(1)+'°'+W.unit;
+(function ticks(){let h='';for(let t=-20;t<=40;t+=10){const y=110-(t+20)/60*100;h+=`<line x1="18" y1="${y}" x2="23" y2="${y}" stroke="#eef4f1" stroke-width="1"/><text x="26" y="${y+3}">${t}</text>`;}$('ticks').innerHTML=h;})();
+function renderSnow(){
+  const c=W.c,cl=Math.max(-20,Math.min(40,c)),top=110-(cl+20)/60*100;
+  $('merc').setAttribute('y',top);$('merc').setAttribute('height',128-top);
+  $('tBig').textContent=fmtT(c);$('tOut').textContent=fmtT(c);
+  $('unitBtn').textContent=W.unit==='C'?'°F':'°C';
+  $('tPlace').textContent=W.live?('Now in '+(W.place||'your area')):'Example value · not live';
+  const k=Math.max(0,Math.min(1,(c-2)/28));
+  $('body').setAttribute('transform',`translate(0 ${(285*(k*0.09)).toFixed(1)}) scale(1 ${(1-k*0.09).toFixed(3)})`);
+  $('puddle').setAttribute('rx',(14+k*80).toFixed(0));$('puddle').setAttribute('opacity',(k*0.75).toFixed(2));
+  $('sweat').setAttribute('opacity',c>12?'1':'0');
+  $('mouth').setAttribute('d',c<=0?'M117 99 Q130 112 143 99':c<=12?'M119 101 Q130 107 141 101':'M120 105 Q130 98 140 105');
+  $('tFeel').textContent=c<=0?'Below freezing. The snowman is very happy.':c<=8?'Chilly. The snowman is holding together.':c<=15?'Mild. The snowman is starting to worry.':'Too warm. The snowman is melting into a puddle.';
+  drawDay();
+}
+$('tSet').addEventListener('input',e=>{W.c=+e.target.value;W.live=false;W.hourly=null;$('tStatus').textContent='Set by hand.';renderSnow();});
+$('unitBtn').addEventListener('click',()=>{W.unit=W.unit==='C'?'F':'C';renderSnow();readDayUpd();});
+function noLive(msg){$('tStatus').textContent=msg;}
+function getLive(){
+  if(!navigator.geolocation){noLive('Your browser can’t share a location here. Use the slider to set the temperature.');return;}
+  $('tStatus').textContent='Asking your browser for your location…';
+  navigator.geolocation.getCurrentPosition(async pos=>{
+    try{
+      const la=pos.coords.latitude.toFixed(2),lo=pos.coords.longitude.toFixed(2);
+      const res=await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m&hourly=temperature_2m&forecast_days=1&timezone=auto`);
+      if(!res.ok)throw new Error('http');
+      const j=await res.json();
+      const cur=j&&j.current&&j.current.temperature_2m;if(typeof cur!=='number')throw new Error('shape');
+      W.c=cur;W.live=true;W.hourly=(j.hourly&&Array.isArray(j.hourly.temperature_2m))?j.hourly.temperature_2m.filter(v=>typeof v==='number').slice(0,24):null;
+      $('tSet').value=Math.max(-20,Math.min(40,cur));
+      $('tStatus').textContent='Live from Open-Meteo, updated '+new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})+'.';
+      renderSnow();readDayUpd();
+    }catch(e){noLive('Couldn’t reach the weather service from this view. Use the slider, or open the page file directly in a browser.');}
+  },()=>noLive('Location isn’t available in this view. Use the slider to set the temperature, or open the page file directly in a browser.'),{timeout:9000,maximumAge:600000});
+}
+$('locBtn').addEventListener('click',getLive);
+
+/* daily temperature model */
+const dc=$('dayCanvas');let dg=null;
+function dayModel(){
+  const now=new Date(),hNow=now.getHours()+now.getMinutes()/60;
+  let A,Tm;
+  if(W.hourly&&W.hourly.length>=12){const mx=Math.max(...W.hourly),mn=Math.min(...W.hourly);A=(mx-mn)/2;Tm=(mx+mn)/2;}
+  else{A=5;Tm=W.c-A*Math.sin(TAU*(hNow-9)/24);}
+  return{A,Tm,hNow,T:h=>Tm+A*Math.sin(TAU*(h-9)/24)};
+}
+function readDayUpd(){
+  const m=dayModel();
+  $('readDay').innerHTML=`<dt>average T̄</dt><dd>${fmtT(m.Tm)}</dd><dt>swing A</dt><dd>±${(W.unit==='F'?m.A*9/5:m.A).toFixed(1)}°${W.unit}</dd><dt>model at ${String(Math.floor(m.hNow)).padStart(2,'0')}:${String(Math.floor(m.hNow%1*60)).padStart(2,'0')}</dt><dd class="s">${fmtT(m.T(m.hNow))}</dd><dt>source</dt><dd>${W.hourly?'live hourly data':'example (A = 5°C)'}</dd>`;
+}
+function drawDay(){
+  if(!dg)return;const {w,h,c}=dg;c.clearRect(0,0,w,h);
+  const m=dayModel(),pad={l:44,r:14,t:16,b:28};
+  let vals=[];for(let i=0;i<=48;i++)vals.push(m.T(i/2));if(W.hourly)vals=vals.concat(W.hourly);
+  let lo=Math.min(...vals),hi=Math.max(...vals);lo=Math.floor(toU(lo)-1);hi=Math.ceil(toU(hi)+1);
+  const X=hr=>pad.l+hr/24*(w-pad.l-pad.r),Y=v=>pad.t+(1-(toU(v)-lo)/(hi-lo||1))*(h-pad.t-pad.b);
+  c.font='11px '+tok('--font-mono');c.fillStyle=tok('--muted');c.strokeStyle=tok('--grid');c.lineWidth=1;
+  const stepV=Math.max(1,Math.ceil((hi-lo)/4));
+  for(let v=Math.ceil(lo/stepV)*stepV;v<=hi;v+=stepV){const y=pad.t+(1-(v-lo)/(hi-lo))*(h-pad.t-pad.b);c.beginPath();c.moveTo(pad.l,y);c.lineTo(w-pad.r,y);c.stroke();c.fillText(v+'°',6,y+4);}
+  [0,6,12,18,24].forEach(hr=>{c.fillText(String(hr).padStart(2,'0')+':00',X(hr)-16,h-8);});
+  c.beginPath();for(let i=0;i<=96;i++){const hr=i/4,x=X(hr),y=Y(m.T(hr));i?c.lineTo(x,y):c.moveTo(x,y);}c.strokeStyle=tok('--sin');c.lineWidth=2.5;c.stroke();
+  if(W.hourly){c.fillStyle=tok('--cos');W.hourly.forEach((v,i)=>{c.beginPath();c.arc(X(i),Y(v),3,0,TAU);c.fill();});}
+  const xn=X(m.hNow);c.strokeStyle=tok('--ink');c.globalAlpha=.5;c.setLineDash([4,4]);c.beginPath();c.moveTo(xn,pad.t);c.lineTo(xn,h-pad.b);c.stroke();c.setLineDash([]);c.globalAlpha=1;
+  c.fillStyle=tok('--ink');c.beginPath();c.arc(xn,Y(W.c),5,0,TAU);c.fill();c.fillText('now',Math.min(xn+8,w-40),pad.t+10);
+}
+new ResizeObserver(()=>{dg=fitCanvas(dc);drawDay();}).observe(dc);
+
+/* ───────── 1 · UNIT CIRCLE ───────── */
+const S0={th:30*D};
+const EX={0:['0','1','0'],30:['1/2','√3/2','π/6'],45:['√2/2','√2/2','π/4'],60:['√3/2','1/2','π/3'],90:['1','0','π/2'],120:['√3/2','−1/2','2π/3'],135:['√2/2','−√2/2','3π/4'],150:['1/2','−√3/2','5π/6'],180:['0','−1','π'],210:['−1/2','−√3/2','7π/6'],225:['−√2/2','−√2/2','5π/4'],240:['−√3/2','−1/2','4π/3'],270:['−1','0','3π/2'],300:['−√3/2','1/2','5π/3'],315:['−√2/2','√2/2','7π/4'],330:['−1/2','√3/2','11π/6']};
+$('ucChips').innerHTML=[0,30,45,60,90,120,180,270].map(a=>`<button type="button" data-ang="${a}">${a}°</button>`).join('');
+const uc=$('ucCanvas');let ug=null;
+function ucGeo(){return{ox:ug.w/2,oy:ug.h/2,R:Math.min(ug.w,ug.h)*0.36};}
+function drawUC(){
+  if(!ug)return;const {w,h,c}=ug,{ox,oy,R}=ucGeo(),th=S0.th,cs=Math.cos(th),sn=Math.sin(th);
+  c.clearRect(0,0,w,h);
+  c.strokeStyle=tok('--grid');c.lineWidth=1;c.beginPath();const st=R/4;
+  for(let x=ox%st;x<w;x+=st){c.moveTo(x,0);c.lineTo(x,h);}for(let y=oy%st;y<h;y+=st){c.moveTo(0,y);c.lineTo(w,y);}c.stroke();
+  c.strokeStyle=tok('--muted');c.globalAlpha=.6;c.beginPath();c.moveTo(0,oy);c.lineTo(w,oy);c.moveTo(ox,0);c.lineTo(ox,h);c.stroke();c.globalAlpha=1;
+  c.font='11px '+tok('--font-mono');c.fillStyle=tok('--muted');
+  [[1,0,'1'],[-1,0,'−1'],[0,1,'1'],[0,-1,'−1']].forEach(([x,y,l])=>c.fillText(l,ox+x*R+(x?(x>0?4:-18):6),oy-y*R+(y?(y>0?-4:14):14)));
+  c.strokeStyle=tok('--ink');c.globalAlpha=.75;c.lineWidth=1.5;c.beginPath();c.arc(ox,oy,R,0,TAU);c.stroke();c.globalAlpha=1;
+  Object.keys(EX).forEach(a=>{const r=a*D;c.beginPath();c.arc(ox+R*Math.cos(r),oy-R*Math.sin(r),2,0,TAU);c.fillStyle=tok('--muted');c.fill();});
+  const px=ox+R*cs,py=oy-R*sn;
+  c.lineCap='round';
+  c.strokeStyle=tok('--cos');c.lineWidth=4;c.beginPath();c.moveTo(ox,oy);c.lineTo(px,oy);c.stroke();
+  c.strokeStyle=tok('--sin');c.beginPath();c.moveTo(px,oy);c.lineTo(px,py);c.stroke();
+  c.strokeStyle=tok('--ink');c.lineWidth=2;c.beginPath();c.moveTo(ox,oy);c.lineTo(px,py);c.stroke();
+  c.lineCap='butt';
+  c.strokeStyle=tok('--helix');c.lineWidth=2;c.beginPath();c.arc(ox,oy,R*0.2,0,-((th%TAU)+TAU)%TAU,true);c.stroke();
+  c.fillStyle=tok('--helix');c.font='600 13px '+tok('--font-mono');const am=th/2;c.fillText('θ',ox+R*0.28*Math.cos(am)-4,oy-R*0.28*Math.sin(am)+5);
+  c.font='12px '+tok('--font-mono');
+  c.fillStyle=tok('--cos');c.fillText('cos θ',ox+R*cs/2-18,oy+(sn>=0?16:-8));
+  c.fillStyle=tok('--sin');c.fillText('sin θ',px+(cs>=0?8:-46),oy-R*sn/2+4);
+  c.fillStyle=tok('--ink');c.fillText(`(${f2(cs)}, ${f2(sn)})`,px+(cs>=0?10:-92),py+(sn>=0?-10:18));
+  c.beginPath();c.arc(px,py,8,0,TAU);c.fillStyle=tok('--helix');c.fill();c.strokeStyle=tok('--ink');c.lineWidth=2;c.stroke();
+}
+function readUC(){
+  const th=S0.th,d=deg(th),cs=Math.cos(th),sn=Math.sin(th),ex=EX[d];
+  const tn=Math.abs(cs)<1e-9?'undefined':f3(sn/cs);
+  $('readUC').innerHTML=`<dt>angle θ</dt><dd>${d}°</dd><dt>in radians</dt><dd>${ex?ex[2]:(d*D).toFixed(3)} rad</dd><dt>cos θ</dt><dd class="c">${f3(cs)}${ex?'  = '+ex[1]:''}</dd><dt>sin θ</dt><dd class="s">${f3(sn)}${ex?'  = '+ex[0]:''}</dd><dt>tan θ = sin/cos</dt><dd>${tn}</dd>`;
+  document.querySelectorAll('[data-ang]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.ang===d));
+  updIdent();
+}
+function setUC(rad){let d=Math.round(((rad/D)%360+360)%360);for(const k of Object.keys(EX)){if(Math.abs(k-d)<=2){d=+k;break;}}S0.th=d*D;readUC();drawUC();}
+let ucDrag=false;
+function ucPtr(e){const rc=uc.getBoundingClientRect(),{ox,oy}=ucGeo();setUC(Math.atan2(-(e.clientY-rc.top-oy),e.clientX-rc.left-ox));}
+uc.addEventListener('pointerdown',e=>{ucDrag=true;uc.setPointerCapture(e.pointerId);ucPtr(e);});
+uc.addEventListener('pointermove',e=>{if(ucDrag)ucPtr(e);});
+uc.addEventListener('pointerup',()=>ucDrag=false);
+document.querySelectorAll('[data-ang]').forEach(b=>b.addEventListener('click',()=>setUC(b.dataset.ang*D)));
+new ResizeObserver(()=>{ug=fitCanvas(uc);drawUC();}).observe(uc);
+
+/* ───────── 2 · IDENTITIES ───────── */
+const IDS=[
+  {f:'sin²θ + cos²θ = 1',why:'Pythagoras on the triangle in chapter 1: the legs are cos θ and sin θ, the hypotenuse is the radius, 1.',chk:(t)=>{const s=Math.sin(t),c=Math.cos(t);return `${f3(s*s)} + ${f3(c*c)} = ${(s*s+c*c).toFixed(3)}`;}},
+  {f:'tan θ = sin θ / cos θ',why:'Rise over run of the radius line, so tan θ is its slope. It blows up at 90°, where the line is vertical.',chk:(t)=>Math.abs(Math.cos(t))<1e-9?'cos θ = 0, so tan θ is undefined':`${f3(Math.sin(t))} / ${f3(Math.cos(t))} = ${f3(Math.tan(t))}`},
+  {f:'sin(−θ) = −sin θ,  cos(−θ) = cos θ',why:'Turning clockwise mirrors the point across the x-axis: the height flips sign, the across distance stays the same.',chk:(t)=>`sin(−θ) = ${f3(Math.sin(-t))},  cos(−θ) = ${f3(Math.cos(-t))}`},
+  {f:'sin(θ + 90°) = cos θ',why:'Cosine is sine started a quarter turn early. That is why the wall and floor shadows in chapter 3 are the same shape, just shifted.',chk:(t)=>`sin(θ+90°) = ${f3(Math.sin(t+90*D))},  cos θ = ${f3(Math.cos(t))}`},
+  {f:'sin(θ + β) = sin θ·cos β + cos θ·sin β',why:'Turning by θ and then by β lands you at angle θ + β. Splitting the result into across and up parts gives this rule.',chk:(t)=>{const b=30*D;return `${f3(Math.sin(t+b))} = ${f3(Math.sin(t)*Math.cos(b)+Math.cos(t)*Math.sin(b))}`;}},
+  {f:'cos(θ + β) = cos θ·cos β − sin θ·sin β',why:'The partner of the rule above. Together these two are the rotation matrix of chapter 4.',chk:(t)=>{const b=30*D;return `${f3(Math.cos(t+b))} = ${f3(Math.cos(t)*Math.cos(b)-Math.sin(t)*Math.sin(b))}`;}}
+];
+$('idCards').innerHTML=IDS.map((x,i)=>`<div class="fcard"><div class="formula">${x.f}</div><p>${x.why}</p><div class="check"><span class="lbl" id="idT${i}"></span> <span id="idC${i}"></span></div></div>`).join('');
+function updIdent(){const t=S0.th,d=deg(t);IDS.forEach((x,i)=>{$('idT'+i).textContent=`θ = ${d}°${i>=4?', β = 30°':''}:`;$('idC'+i).textContent=x.chk(t);});}
+
+/* ───────── three.js helpers ───────── */
+function setupRenderer(wrap,cam){
+  const r=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  r.setPixelRatio(Math.min(devicePixelRatio,2));
+  wrap.insertBefore(r.domElement,wrap.firstChild);
+  const fit=()=>{const w=wrap.clientWidth,h=wrap.clientHeight;if(!w||!h)return;r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();};
+  new ResizeObserver(fit).observe(wrap);fit();
+  return r;
+}
+const col=n=>new THREE.Color(tok(n));
+function lineMat(token,opts){return new THREE.LineBasicMaterial(Object.assign({transparent:true,color:col(token)},opts||{}));}
+function dynLine(n,mat){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const l=new THREE.Line(g,mat);l.frustumCulled=false;return l;}
+function segs(pts,mat){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));return new THREE.LineSegments(g,mat);}
+function dot(r,token){return new THREE.Mesh(new THREE.SphereGeometry(r,20,14),new THREE.MeshBasicMaterial({color:col(token)}));}
+
+/* ───────── 3 · HELIX ───────── */
+const S1={f:0.25,A:1.5,ph:0,t:0,playing:!reduceMotion,scen:'ferris'};
+const SCEN={
+  ferris:{f:0.12,A:1.5,fl:'Turns per second (f)',al:'Wheel radius (A)',unit:v=>(v*20).toFixed(0)+' m',
+    story:'You ride a 60 m Ferris wheel. Your <span class="s">height above the hub</span> is R·sin θ and your <span class="c">sideways distance</span> is R·cos θ. The wall shadow is the height chart a sensor on your seat would record.',
+    read:(c,s,A)=>[['seat height',f2(20*A*s)+' m'],['sideways',f2(20*A*c)+' m']]},
+  ac:{f:0.5,A:1.5,fl:'Turns per second (slowed 100×)',al:'Peak voltage (A)',unit:v=>(v*216.7).toFixed(0)+' V',
+    story:'The rotating arm is a generator coil. The <span class="s">wall shadow</span> is what an oscilloscope shows on a wall socket: v = 325·sin(2π·50·t). Real mains turns 50 times a second; here it is slowed 100 times.',
+    read:(c,s,A)=>[['voltage now',f2(216.7*A*s)+' V'],['real frequency','50 Hz']]},
+  spring:{f:0.6,A:1,fl:'Bounces per second (f)',al:'Stretch (A)',unit:v=>(v*5).toFixed(1)+' cm',
+    story:'A weight on a spring bounces in simple harmonic motion. Its <span class="c">position</span> follows A·cos θ (the floor shadow) and its <span class="s">speed</span> follows −A·sin θ: fastest in the middle, stopped at the ends.',
+    read:(c,s,A,f)=>[['position',f2(5*A*c)+' cm'],['velocity',f2(-5*A*s*TAU*f)+' cm/s']]},
+  iq:{f:0.35,A:1.2,fl:'Carrier (slowed, f)',al:'Signal strength (A)',unit:v=>v.toFixed(2),
+    story:'A Wi-Fi radio sends <span class="c">I = A·cos θ</span> and <span class="s">Q = A·sin θ</span> together. Moving the starting angle φ is how it encodes data: QPSK uses four angles (45°, 135°, 225°, 315°) for 2 bits per symbol. Try the phase slider.',
+    read:(c,s,A)=>[['I (in-phase)',f2(A*c)],['Q (quadrature)',f2(A*s)]]}
+};
+const X0=8,N=360,V=1.6,WALLZ=-2.8,FLOORY=-2.6;
+let H=null;
+if(has3D){
+  const wrap=$('helixView');
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(38,1.6,0.1,200);
+  const r=setupRenderer(wrap,cam);
+  const ctl=new THREE.OrbitControls(cam,r.domElement);ctl.enableDamping=true;
+  const VIEWS={free:[[13,4,9.5],[4.6,-0.5,-0.6]],front:[[X0+10,0,0],[X0,0,0]],side:[[X0/2,0,16],[X0/2,0,-0.4]],top:[[X0/2,17,0.4],[X0/2,0,0]]};
+  cam.position.set(...VIEWS.free[0]);ctl.target.set(...VIEWS.free[1]);ctl.update();
+  const gMat=lineMat('--line',{opacity:0.22}),zMat=lineMat('--line',{opacity:0.55});
+  const wall=[],floor=[];
+  for(let x=0;x<=X0+1e-6;x+=0.5){wall.push(x,-2.6,WALLZ,x,2.6,WALLZ);floor.push(x,FLOORY,WALLZ,x,FLOORY,2.6);}
+  for(let y=-2.5;y<=2.5+1e-6;y+=0.5){if(Math.abs(y)>1e-6)wall.push(0,y,WALLZ,X0,y,WALLZ);}
+  for(let z=-2.5;z<=2.5+1e-6;z+=0.5){if(Math.abs(z)>1e-6)floor.push(0,FLOORY,z,X0,FLOORY,z);}
+  scene.add(segs(wall,gMat),segs(floor,gMat));
+  scene.add(segs([0,0,WALLZ,X0,0,WALLZ,0,FLOORY,0,X0,FLOORY,0,0,0,0,X0,0,0,X0,-2.3,0,X0,2.3,0,X0,0,-2.3,X0,0,2.3],zMat));
+  const ringPts=[];for(let i=0;i<=128;i++){const a=i/128*TAU;ringPts.push(0,Math.sin(a),-Math.cos(a));}
+  const ringG=new THREE.BufferGeometry();ringG.setAttribute('position',new THREE.Float32BufferAttribute(ringPts,3));
+  const ring=new THREE.Line(ringG,lineMat('--ink',{opacity:0.6}));ring.position.x=X0;scene.add(ring);
+  const disc=new THREE.Mesh(new THREE.CircleGeometry(1,64),new THREE.MeshBasicMaterial({color:col('--helix'),transparent:true,opacity:0.1,side:THREE.DoubleSide,depthWrite:false}));
+  disc.rotation.y=Math.PI/2;disc.position.x=X0;scene.add(disc);
+  const helix=dynLine(N,lineMat('--helix')),sinW=dynLine(N,lineMat('--sin')),cosW=dynLine(N,lineMat('--cos'));
+  scene.add(helix,sinW,cosW);
+  const radius=dynLine(2,lineMat('--ink')),cosLeg=dynLine(2,lineMat('--cos')),sinLeg=dynLine(2,lineMat('--sin'));
+  const dash=t=>new THREE.LineDashedMaterial({color:col(t),dashSize:0.12,gapSize:0.08,transparent:true,opacity:0.85});
+  const dropW=dynLine(2,dash('--sin')),dropF=dynLine(2,dash('--cos'));
+  scene.add(radius,cosLeg,sinLeg,dropW,dropF);
+  const P=dot(0.09,'--helix'),PW=dot(0.07,'--sin'),PF=dot(0.07,'--cos');scene.add(P,PW,PF);
+  let tween=null;
+  document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{
+    document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    const v=VIEWS[b.dataset.view];
+    tween={k:0,p0:cam.position.clone(),p1:new THREE.Vector3(...v[0]),t0:ctl.target.clone(),t1:new THREE.Vector3(...v[1])};
+  }));
+  const set2=(l,a,b)=>{const p=l.geometry.attributes.position.array;p.set(a,0);p.set(b,3);l.geometry.attributes.position.needsUpdate=true;};
+  H={update(dt){
+    if(tween){tween.k=Math.min(1,tween.k+dt/0.9);const k=tween.k,e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+      cam.position.lerpVectors(tween.p0,tween.p1,e);ctl.target.lerpVectors(tween.t0,tween.t1,e);if(k>=1)tween=null;}
+    ctl.update();
+    if(!visible.get('helixView'))return;
+    const {f,A,ph,t}=S1;
+    const hp=helix.geometry.attributes.position.array,wp=sinW.geometry.attributes.position.array,fp=cosW.geometry.attributes.position.array;
+    for(let i=0;i<N;i++){const x=X0-i*X0/(N-1),th=TAU*f*(t-(X0-x)/V)+ph,s=A*Math.sin(th),c=A*Math.cos(th),k=i*3;
+      hp[k]=x;hp[k+1]=s;hp[k+2]=-c;wp[k]=x;wp[k+1]=s;wp[k+2]=WALLZ+0.01;fp[k]=x;fp[k+1]=FLOORY+0.01;fp[k+2]=-c;}
+    helix.geometry.attributes.position.needsUpdate=sinW.geometry.attributes.position.needsUpdate=cosW.geometry.attributes.position.needsUpdate=true;
+    const th=TAU*f*t+ph,s=A*Math.sin(th),c=A*Math.cos(th);
+    P.position.set(X0,s,-c);PW.position.set(X0,s,WALLZ);PF.position.set(X0,FLOORY,-c);
+    set2(radius,[X0,0,0],[X0,s,-c]);set2(cosLeg,[X0,0,0],[X0,0,-c]);set2(sinLeg,[X0,0,-c],[X0,s,-c]);
+    set2(dropW,[X0,s,-c],[X0,s,WALLZ]);set2(dropF,[X0,s,-c],[X0,FLOORY,-c]);
+    dropW.computeLineDistances();dropF.computeLineDistances();
+    ring.scale.set(1,A,A);disc.scale.set(A,A,1);
+    r.render(scene,cam);
+  }};
+}
+function syncA(){const sc=SCEN[S1.scen];$('fOut').textContent=S1.f.toFixed(2)+' /s';$('aOut').textContent=sc.unit(S1.A);$('pOut').textContent=Math.round(S1.ph/D)+'°';}
+function readA(){
+  const sc=SCEN[S1.scen],th=TAU*S1.f*S1.t+S1.ph,c=Math.cos(th),s=Math.sin(th);
+  const rows=[['angle θ',deg(th)+'°'],['cos θ',f3(c)],['sin θ',f3(s)]].concat(sc.read(c,s,S1.A,S1.f));
+  $('readA').innerHTML=rows.map(([k,v],i)=>`<dt>${k}</dt><dd${i===1?' class="c"':i===2?' class="s"':''}>${v}</dd>`).join('');
+}
+function setScen(k){
+  S1.scen=k;const sc=SCEN[k];S1.f=sc.f;S1.A=sc.A;$('f').value=sc.f;$('a').value=sc.A;
+  $('fLabel').textContent=sc.fl;$('aLabel').textContent=sc.al;$('story').innerHTML=sc.story;
+  document.querySelectorAll('[data-scen]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.scen===k));
+  syncA();readA();
+}
+document.querySelectorAll('[data-scen]').forEach(b=>b.addEventListener('click',()=>setScen(b.dataset.scen)));
+$('f').addEventListener('input',e=>{const th=TAU*S1.f*S1.t;S1.f=+e.target.value;S1.t=S1.f?th/(TAU*S1.f):0;syncA();});
+$('a').addEventListener('input',e=>{S1.A=+e.target.value;syncA();readA();});
+$('p').addEventListener('input',e=>{S1.ph=e.target.value*D;syncA();readA();});
+const playBtn=$('playA');
+const setPlay=p=>{S1.playing=p;playBtn.textContent=p?'Pause':'Play';};
+playBtn.addEventListener('click',()=>setPlay(!S1.playing));
+$('stepA').addEventListener('click',()=>{setPlay(false);S1.t+=(15/360)/S1.f;readA();});
+setPlay(S1.playing);setScen('ferris');
+
+/* ───────── 4 · ROBOT ARM ───────── */
+const L1=1.0,L2=0.8;
+const S2={th1:50*D,th2:-60*D,goal:null,trail:[],wave:false,wt:0,tg:null};
+const cv=$('armCanvas');let ag=null,geo={w:0};
+function fitArm(){ag=fitCanvas(cv);if(!ag)return;geo={w:ag.w,h:ag.h,ox:ag.w/2,oy:ag.h*0.6,s:Math.min(ag.w*0.46,ag.h*0.56)/(L1+L2)};drawArm();}
+new ResizeObserver(fitArm).observe($('armView'));
+const W2S=(x,y)=>[geo.ox+x*geo.s,geo.oy-y*geo.s];
+function fk(t1,t2){const ex=L1*Math.cos(t1),ey=L1*Math.sin(t1);return{ex,ey,hx:ex+L2*Math.cos(t1+t2),hy:ey+L2*Math.sin(t1+t2)};}
+function drawArm(){
+  if(!ag||!geo.w)return;const cx=ag.c;
+  const line=(a,b,colr,w,dsh)=>{cx.beginPath();cx.moveTo(...W2S(...a));cx.lineTo(...W2S(...b));cx.strokeStyle=colr;cx.lineWidth=w;cx.setLineDash(dsh||[]);cx.stroke();cx.setLineDash([]);};
+  const arrow=(o,v,colr)=>{const a=W2S(...o),b=W2S(o[0]+v[0],o[1]+v[1]);cx.beginPath();cx.moveTo(...a);cx.lineTo(...b);cx.strokeStyle=colr;cx.lineWidth=2.5;cx.stroke();
+    const ang=Math.atan2(b[1]-a[1],b[0]-a[0]);cx.beginPath();cx.moveTo(...b);cx.lineTo(b[0]-9*Math.cos(ang-0.4),b[1]-9*Math.sin(ang-0.4));cx.lineTo(b[0]-9*Math.cos(ang+0.4),b[1]-9*Math.sin(ang+0.4));cx.closePath();cx.fillStyle=colr;cx.fill();};
+  const {w,h,s}=geo,ink=tok('--ink'),mut=tok('--muted'),cc=tok('--cos'),sc=tok('--sin');
+  cx.clearRect(0,0,w,h);
+  cx.lineWidth=1;cx.strokeStyle=tok('--grid');cx.beginPath();
+  const step=0.25*s;for(let x=geo.ox%step;x<w;x+=step){cx.moveTo(x,0);cx.lineTo(x,h);}for(let y=geo.oy%step;y<h;y+=step){cx.moveTo(0,y);cx.lineTo(w,y);}cx.stroke();
+  cx.strokeStyle=mut;cx.globalAlpha=.5;cx.lineWidth=1.2;cx.beginPath();cx.moveTo(0,geo.oy);cx.lineTo(w,geo.oy);cx.moveTo(geo.ox,0);cx.lineTo(geo.ox,h);cx.stroke();
+  cx.beginPath();cx.arc(geo.ox,geo.oy,(L1+L2)*s,0,TAU);cx.setLineDash([4,5]);cx.stroke();cx.setLineDash([]);cx.globalAlpha=1;
+  cx.fillStyle=mut;cx.font='11px '+tok('--font-body');cx.fillText('max reach 1.8 m',geo.ox+(L1+L2)*s*0.71+6,geo.oy-(L1+L2)*s*0.71);
+  const {ex,ey,hx,hy}=fk(S2.th1,S2.th2);
+  if(S2.trail.length>1){cx.beginPath();S2.trail.forEach((p,i)=>{const q=W2S(...p);i?cx.lineTo(...q):cx.moveTo(...q);});cx.strokeStyle=tok('--helix');cx.globalAlpha=0.45;cx.lineWidth=1.5;cx.stroke();cx.globalAlpha=1;}
+  line([0,0],[ex,0],cc,3);line([ex,0],[ex,ey],sc,3);
+  cx.globalAlpha=0.6;line([ex,ey],[hx,ey],cc,2,[5,4]);line([hx,ey],[hx,hy],sc,2,[5,4]);cx.globalAlpha=1;
+  cx.beginPath();cx.arc(geo.ox,geo.oy,0.22*s,0,-S2.th1,S2.th1>0);cx.strokeStyle=mut;cx.lineWidth=1.2;cx.stroke();
+  cx.fillStyle=mut;cx.font='12px '+tok('--font-mono');const am=W2S(0.3*Math.cos(S2.th1/2),0.3*Math.sin(S2.th1/2));cx.fillText('θ₁',am[0]-4,am[1]+4);
+  cx.lineCap='round';line([0,0],[ex,ey],ink,12);line([ex,ey],[hx,hy],ink,9);cx.lineCap='butt';
+  const surf=tok('--surface');
+  [[0,0,9],[ex,ey,7],[hx,hy,6]].forEach(([x,y,r])=>{const p=W2S(x,y);cx.beginPath();cx.arc(p[0],p[1],r,0,TAU);cx.fillStyle=surf;cx.fill();cx.lineWidth=2.5;cx.strokeStyle=ink;cx.stroke();});
+  const b=W2S(0,0);cx.fillStyle=mut;cx.fillRect(b[0]-22,b[1]+10,44,6);
+  const c1=Math.cos(S2.th1),s1=Math.sin(S2.th1);
+  arrow([0,0],[0.42*c1,0.42*s1],tok('--ax-x'));arrow([0,0],[-0.42*s1,0.42*c1],tok('--ax-y'));
+  if(S2.goal){const g=W2S(...S2.goal);cx.strokeStyle=tok('--helix');cx.lineWidth=1.5;cx.beginPath();cx.arc(g[0],g[1],8,0,TAU);cx.moveTo(g[0]-12,g[1]);cx.lineTo(g[0]+12,g[1]);cx.moveTo(g[0],g[1]-12);cx.lineTo(g[0],g[1]+12);cx.stroke();}
+}
+function cell(sym,v,cls){return `<div class="cell"><small class="${cls}">${sym}</small><b class="${cls}">${f3(v)}</b></div>`;}
+function readArm(){
+  const t1=S2.th1,t2=S2.th2,c1=Math.cos(t1),s1=Math.sin(t1),{ex,ey,hx,hy}=fk(t1,t2);
+  const d1=Math.round(t1/D),d2=Math.round(t2/D);
+  $('t1Out').textContent=d1+'°';$('t2Out').textContent=d2+'°';
+  $('mArm').innerHTML=cell(`cos ${d1}°`,c1,'c')+cell(`−sin ${d1}°`,-s1,'s')+cell(`sin ${d1}°`,s1,'s')+cell(`cos ${d1}°`,c1,'c');
+  $('elbowLine').innerHTML=`elbow = R(θ₁)·[1.0, 0] = <b>[${f2(ex)}, ${f2(ey)}]</b>`;
+  $('handLine').innerHTML=`hand  = elbow + R(θ₁+θ₂)·[0.8, 0] = <b>[${f2(hx)}, ${f2(hy)}]</b>`;
+  $('composeLine').innerHTML=`R(${d1}°)·R(${d2}°) = <b>R(${d1+d2}°)</b>  multiply matrices = add angles`;
+  $('readB').innerHTML=`<dt>hand across</dt><dd class="c">${f2(hx)} m</dd><dt>hand height</dt><dd class="s">${f2(hy)} m</dd><dt>distance from base</dt><dd>${Math.hypot(hx,hy).toFixed(2)} m</dd><dt>hand points at</dt><dd>${deg(t1+t2)}°</dd>`;
+}
+const wrapPi=a=>Math.atan2(Math.sin(a),Math.cos(a));
+function solveIK(x,y){
+  let r=Math.hypot(x,y);const rmax=L1+L2-1e-3,rmin=Math.abs(L1-L2)+1e-3;
+  if(r>rmax){x*=rmax/r;y*=rmax/r;r=rmax;}if(r<rmin){const a=Math.atan2(y,x)||0;x=rmin*Math.cos(a);y=rmin*Math.sin(a);r=rmin;}
+  const c2=Math.max(-1,Math.min(1,(r*r-L1*L1-L2*L2)/(2*L1*L2)));let best=null;
+  for(const sgn of [1,-1]){const t2=sgn*Math.acos(c2),t1=Math.atan2(y,x)-Math.atan2(L2*Math.sin(t2),L1+L2*Math.cos(t2));
+    const cost=Math.abs(wrapPi(t1-S2.th1))+Math.abs(t2-S2.th2);if(!best||cost<best.cost)best={t1:S2.th1+wrapPi(t1-S2.th1),t2,cost};}
+  S2.goal=[x,y];S2.tg=best;S2.wave=false;$('waveB').setAttribute('aria-pressed','false');
+}
+let dragging=false;
+function ptr(e){const rc=cv.getBoundingClientRect();solveIK((e.clientX-rc.left-geo.ox)/geo.s,(geo.oy-(e.clientY-rc.top))/geo.s);}
+cv.addEventListener('pointerdown',e=>{dragging=true;cv.setPointerCapture(e.pointerId);ptr(e);});
+cv.addEventListener('pointermove',e=>{if(dragging)ptr(e);});
+cv.addEventListener('pointerup',()=>dragging=false);
+$('t1').addEventListener('input',e=>{S2.th1=e.target.value*D;S2.tg=null;S2.goal=null;S2.wave=false;readArm();drawArm();});
+$('t2').addEventListener('input',e=>{S2.th2=e.target.value*D;S2.tg=null;S2.goal=null;S2.wave=false;readArm();drawArm();});
+$('waveB').addEventListener('click',e=>{S2.wave=!S2.wave;S2.tg=null;S2.goal=null;e.target.setAttribute('aria-pressed',S2.wave);});
+function updArm(dt){
+  let moved=false;
+  if(S2.wave){S2.wt+=dt;S2.th1=(70+12*Math.sin(S2.wt*2))*D;S2.th2=(55+35*Math.sin(S2.wt*5))*D;moved=true;}
+  else if(S2.tg){const k=Math.min(1,dt*7);S2.th1+=(S2.tg.t1-S2.th1)*k;S2.th2+=(S2.tg.t2-S2.th2)*k;moved=true;
+    if(Math.abs(S2.tg.t1-S2.th1)+Math.abs(S2.tg.t2-S2.th2)<1e-4){S2.th1=wrapPi(S2.tg.t1);S2.tg=null;}}
+  if(moved){if(Math.abs(S2.th1)>Math.PI+0.01)S2.th1=wrapPi(S2.th1);$('t1').value=Math.round(S2.th1/D);$('t2').value=Math.round(S2.th2/D);readArm();}
+  const {hx,hy}=fk(S2.th1,S2.th2),last=S2.trail[S2.trail.length-1];
+  if(!last||Math.hypot(last[0]-hx,last[1]-hy)>0.01){S2.trail.push([hx,hy]);if(S2.trail.length>160)S2.trail.shift();}
+  if(visible.get('armView'))drawArm();
+}
+readArm();
+
+/* ───────── 5 · DRONE ───────── */
+const S3={yaw:30*D,pitch:15*D,roll:20*D,fly:false,ft:0};
+let Dr=null;
+function rotM(){const cy=Math.cos(S3.yaw),sy=Math.sin(S3.yaw),a=-S3.pitch,cp=Math.cos(a),sp=Math.sin(a),cr=Math.cos(S3.roll),sr=Math.sin(S3.roll);
+  return[[cy*cp,cy*sp*sr-sy*cr,cy*sp*cr+sy*sr],[sy*cp,sy*sp*sr+cy*cr,sy*sp*cr-cy*sr],[-sp,cp*sr,cp*cr]];}
+if(has3D){
+  const wrap=$('droneView');
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(40,1.6,0.1,100);
+  const r=setupRenderer(wrap,cam);
+  cam.position.set(2.6,1.9,3.4);
+  const ctl=new THREE.OrbitControls(cam,r.domElement);ctl.enableDamping=true;ctl.target.set(0,0.1,0);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x445566,0.95));
+  const dl=new THREE.DirectionalLight(0xffffff,0.7);dl.position.set(3,5,2);scene.add(dl);
+  const gp=[];for(let i=-3;i<=3;i+=0.5){gp.push(i,-0.9,-3,i,-0.9,3,-3,-0.9,i,3,-0.9,i);}
+  scene.add(segs(gp,lineMat('--line',{opacity:0.25})));
+  const world=new THREE.Group();world.rotation.x=-Math.PI/2;scene.add(world);
+  const drone=new THREE.Group();drone.matrixAutoUpdate=false;world.add(drone);
+  const bodyMat=new THREE.MeshStandardMaterial({color:col('--ink'),roughness:0.6,metalness:0.1});
+  const armMat=new THREE.MeshStandardMaterial({color:col('--muted'),roughness:0.7});
+  const noseMat=new THREE.MeshStandardMaterial({color:col('--ax-x'),roughness:0.5});
+  drone.add(new THREE.Mesh(new THREE.BoxGeometry(0.7,0.36,0.16),bodyMat));
+  const nose=new THREE.Mesh(new THREE.ConeGeometry(0.1,0.26,20),noseMat);nose.rotation.z=-Math.PI/2;nose.position.x=0.47;drone.add(nose);
+  const blades=[];
+  [[1,1],[1,-1],[-1,1],[-1,-1]].forEach(([sx,sy])=>{
+    const arm=new THREE.Mesh(new THREE.BoxGeometry(0.9,0.06,0.05),armMat);arm.position.set(sx*0.28,sy*0.28,0.02);arm.rotation.z=Math.atan2(sy,sx);drone.add(arm);
+    const hub=new THREE.Vector3(sx*0.58,sy*0.58,0.09);
+    const ringM=new THREE.Mesh(new THREE.TorusGeometry(0.25,0.018,8,40),armMat);ringM.position.copy(hub);drone.add(ringM);
+    const bl=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.05,0.01),new THREE.MeshStandardMaterial({color:col(sx>0?'--ax-x':'--muted'),transparent:true,opacity:0.8}));bl.position.copy(hub);bl.userData.dir=sx*sy;drone.add(bl);blades.push(bl);
+  });
+  const mkArrow=(dir,token)=>{const a=new THREE.ArrowHelper(new THREE.Vector3(...dir),new THREE.Vector3(0,0,0),1.25,col(token),0.16,0.09);
+    a.line.material.depthTest=false;a.cone.material.depthTest=false;a.renderOrder=5;return a;};
+  drone.add(mkArrow([1,0,0],'--ax-x'),mkArrow([0,1,0],'--ax-y'),mkArrow([0,0,1],'--ax-z'));
+  Dr={update(dt){
+    ctl.update();
+    if(!visible.get('droneView'))return;
+    const R=rotM();
+    drone.matrix.set(R[0][0],R[0][1],R[0][2],0,R[1][0],R[1][1],R[1][2],0,R[2][0],R[2][1],R[2][2],0,0,0,0,1);drone.matrixWorldNeedsUpdate=true;
+    if(!reduceMotion)blades.forEach(b=>b.rotation.z+=dt*30*b.userData.dir);
+    r.render(scene,cam);
+  }};
+}
+function readDrone(){
+  const R=rotM(),cols=['--ax-x','--ax-y','--ax-z'];
+  $('yOut').textContent=Math.round(S3.yaw/D)+'°';$('ptOut').textContent=Math.round(S3.pitch/D)+'°';$('rOut').textContent=Math.round(S3.roll/D)+'°';
+  let h='';for(let i=0;i<3;i++)for(let j=0;j<3;j++){const v=R[i][j];h+=`<div class="cell" style="background:color-mix(in srgb,var(${cols[j]}) ${Math.round(Math.abs(v)*30)}%,transparent)"><b>${f3(v)}</b></div>`;}
+  $('mDrone').innerHTML=h;
+  const hd=Math.round(((Math.atan2(R[1][0],R[0][0])/D)%360+360)%360),compass=(360-hd)%360;
+  const det=R[0][0]*(R[1][1]*R[2][2]-R[1][2]*R[2][1])-R[0][1]*(R[1][0]*R[2][2]-R[1][2]*R[2][0])+R[0][2]*(R[1][0]*R[2][1]-R[1][1]*R[2][0]);
+  $('readC').innerHTML=`<dt>nose direction</dt><dd>[${f2(R[0][0])}, ${f2(R[1][0])}, ${f2(R[2][0])}]</dd><dt>climbing at</dt><dd>${(Math.asin(Math.max(-1,Math.min(1,R[2][0])))/D).toFixed(0)}°</dd><dt>right wing tip height</dt><dd>${f2(-R[2][1]*0.6)} m</dd><dt>compass heading</dt><dd>${compass}°</dd><dt>det(R)</dt><dd>${det.toFixed(3)}</dd>`;
+}
+['yaw','pitch','roll'].forEach(k=>$(k).addEventListener('input',e=>{S3[k]=e.target.value*D;S3.fly=false;$('flyC').setAttribute('aria-pressed','false');readDrone();}));
+$('flyC').addEventListener('click',e=>{S3.fly=!S3.fly;e.target.setAttribute('aria-pressed',S3.fly);});
+$('resetC').addEventListener('click',()=>{S3.fly=false;$('flyC').setAttribute('aria-pressed','false');S3.yaw=S3.pitch=S3.roll=0;['yaw','pitch','roll'].forEach(k=>$(k).value=0);readDrone();});
+function updDrone(dt){
+  if(S3.fly){S3.ft+=dt;S3.yaw=wrapPi(S3.yaw+dt*35*D);S3.roll=(28+8*Math.sin(S3.ft*0.9))*D;S3.pitch=(8*Math.sin(S3.ft*0.6))*D;
+    $('yaw').value=Math.round(S3.yaw/D);$('pitch').value=Math.round(S3.pitch/D);$('roll').value=Math.round(S3.roll/D);readDrone();}
+}
+readDrone();
+
+/* ───────── MUSIC: soft, generated live from sine waves ───────── */
+const MU={ctx:null,playing:false,started:false,vol:0.6,rain:true,timer:null,nextT:0,step:0,mi:4,chord:null};
+const MASTER=0.8,RAIN=0.11,BEAT=60/64,EIGHTH=BEAT/2,BAR=BEAT*4;
+try{const v=localStorage.getItem('scr-music-vol');if(v!==null&&v!==''&&!isNaN(+v))MU.vol=Math.max(0,Math.min(1,+v));const r=localStorage.getItem('scr-music-rain');if(r!==null)MU.rain=r==='1';}catch(e){}
+$('mVol').value=MU.vol;
+// an 8-bar loop of soft seventh chords, as MIDI note numbers; root is the bass note
+const PROG=[{name:'Fmaj7',notes:[53,57,60,64],root:41},{name:'Em7',notes:[52,55,59,62],root:40},{name:'Dm7',notes:[50,53,57,60],root:38},{name:'Cmaj7',notes:[48,52,55,59],root:36},
+  {name:'Fmaj7',notes:[53,57,60,64],root:41},{name:'G6',notes:[55,59,62,64],root:43},{name:'Em7',notes:[52,55,59,62],root:40},{name:'Am7',notes:[52,55,57,60],root:45}];
+const SCALE=[67,69,72,74,76,79,81,84,86,88]; // C major pentatonic, G4 up to E6
+const NOTE_NAMES=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
+const mtof=m=>440*Math.pow(2,(m-69)/12),nname=m=>NOTE_NAMES[m%12]+(Math.floor(m/12)-1);
+function makeIR(c,sec,decay){const len=Math.floor(c.sampleRate*sec),b=c.createBuffer(2,len,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay);}return b;}
+function pinkNoise(c,sec){const len=Math.floor(c.sampleRate*sec),b=c.createBuffer(1,len,c.sampleRate),d=b.getChannelData(0);let b0=0,b1=0,b2=0;
+  for(let i=0;i<len;i++){const w=Math.random()*2-1;b0=0.99765*b0+w*0.099046;b1=0.963*b1+w*0.2965164;b2=0.57*b2+w*1.0526913;d[i]=(b0+b1+b2+w*0.1848)*0.11;}return b;}
+function buildAudio(){
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+  const c=MU.ctx=new AC();
+  MU.master=c.createGain();MU.master.gain.value=0.0001;
+  const comp=c.createDynamicsCompressor();comp.threshold.value=-20;comp.knee.value=14;comp.ratio.value=3;comp.attack.value=0.01;comp.release.value=0.35;
+  MU.analyser=c.createAnalyser();MU.analyser.fftSize=1024;MU.scopeBuf=new Float32Array(MU.analyser.fftSize);
+  const mix=c.createGain();mix.connect(comp);comp.connect(MU.master);MU.master.connect(MU.analyser);MU.analyser.connect(c.destination);
+  // soft room: a generated reverb tail
+  const verb=c.createConvolver();verb.buffer=makeIR(c,3.6,2.6);const wet=c.createGain();wet.gain.value=0.42;verb.connect(wet);wet.connect(mix);
+  MU.padBus=c.createGain();MU.padBus.connect(mix);MU.padBus.connect(verb);
+  MU.melBus=c.createGain();MU.melBus.gain.value=0.9;MU.melBus.connect(mix);MU.melBus.connect(verb);
+  // the chords breathe: a very slow sine wave nudges their volume up and down
+  const lfo=c.createOscillator(),lg=c.createGain();lfo.frequency.value=0.07;lg.gain.value=0.18;lfo.connect(lg);lg.connect(MU.padBus.gain);lfo.start();
+  // rain on the window: filtered noise that slowly swells
+  const src=c.createBufferSource();src.buffer=pinkNoise(c,4);src.loop=true;
+  const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=500;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3200;
+  const swell=c.createGain(),slfo=c.createOscillator(),sg=c.createGain();slfo.frequency.value=0.045;sg.gain.value=0.3;slfo.connect(sg);sg.connect(swell.gain);slfo.start();
+  MU.rainGain=c.createGain();MU.rainGain.gain.value=MU.rain?RAIN:0.0001;
+  src.connect(hp);hp.connect(lp);lp.connect(swell);swell.connect(MU.rainGain);MU.rainGain.connect(mix);src.start();
+  return true;
+}
+// one sine voice with a slow fade in and out
+function tone(t,freq,peak,attack,hold,release,bus,detune){
+  const c=MU.ctx,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=freq;if(detune)o.detune.value=detune;
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(peak,t+attack);g.gain.setValueAtTime(peak,t+attack+hold);g.gain.linearRampToValueAtTime(0.0001,t+attack+hold+release);
+  o.connect(g);g.connect(bus);o.start(t);o.stop(t+attack+hold+release+0.05);
+}
+// chord pad: two slightly detuned sines per note give a gentle shimmer; plus a sine bass
+function pad(t,ch){ch.notes.forEach(n=>{tone(t,mtof(n),0.02,1.6,BAR-1.6,2.4,MU.padBus,-5);tone(t,mtof(n),0.02,1.6,BAR-1.6,2.4,MU.padBus,5);});tone(t,mtof(ch.root),0.085,0.9,BAR-0.9,1.8,MU.padBus,0);}
+// music-box note: a sine plus its 2nd and 3rd harmonics, each fading at its own speed
+function bell(t,m,vel){
+  const c=MU.ctx,f=mtof(m);
+  [[1,0.11,2.8],[2,0.032,1.1],[3,0.011,0.55]].forEach(([h,a,dec])=>{const o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=f*h;
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(a*vel,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dec);
+    o.connect(g);g.connect(MU.melBus);o.start(t);o.stop(t+dec+0.05);});
+}
+// a water drop: a tiny sine chirp that rises in pitch
+function drip(t){
+  const c=MU.ctx,o=c.createOscillator(),g=c.createGain(),f=1700+Math.random()*1500;o.type='sine';
+  o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*1.55,t+0.045);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.018+Math.random()*0.014,t+0.004);g.gain.exponentialRampToValueAtTime(0.0001,t+0.07);
+  o.connect(g);g.connect(MU.melBus);o.start(t);o.stop(t+0.09);
+}
+function at(t,fn){setTimeout(fn,Math.max(0,(t-MU.ctx.currentTime)*1000));}
+function pickNote(ch){
+  const steps=[-2,-1,-1,0,1,1,2],top=SCALE.length-1;
+  let i=Math.max(0,Math.min(top,MU.mi+steps[Math.floor(Math.random()*steps.length)]));
+  const pcs=ch.notes.map(n=>n%12),pc=SCALE[i]%12;
+  if(!pcs.includes(pc)&&pcs.includes((pc+11)%12))i=Math.max(0,Math.min(top,i+(Math.random()<.5?-1:1))); // skip notes that clash with the chord
+  if(i>7&&Math.random()<.4)i--;if(i<2&&Math.random()<.4)i++;
+  MU.mi=i;return SCALE[i];
+}
+// look-ahead scheduler: books notes slightly ahead of the audio clock so timing stays steady
+function schedule(){
+  const c=MU.ctx,ahead=document.hidden?2.5:0.6;
+  while(MU.nextT<c.currentTime+ahead){
+    const t=MU.nextT,s=MU.step%8,barNo=Math.floor(MU.step/8);
+    if(s===0){const ch=PROG[barNo%PROG.length];MU.chord=ch;pad(t,ch);at(t,()=>{if(MU.playing)$('mTitle').textContent='Playing · '+ch.name;});}
+    let p=s===0?0.7:(s%2===0?0.42:0.2);
+    if(barNo%4===3&&s>=3)p*=0.25; // every fourth bar leaves room to breathe
+    if(Math.random()<p){const m=pickNote(MU.chord),vel=s===0?1:0.55+Math.random()*0.4;bell(t+Math.random()*0.015,m,vel);
+      at(t,()=>{if(MU.playing)$('mNote').textContent=`${nname(m)} = ${mtof(m).toFixed(1)} Hz`;});}
+    if(MU.rain&&Math.random()<0.3)drip(t+Math.random()*EIGHTH);
+    MU.nextT+=EIGHTH;MU.step++;
+  }
+}
+const msc=$('mScope'),scopeCol=tok('--sin');let msg=null;
+function drawScope(idle){
+  if(!msg)msg=fitCanvas(msc);if(!msg)return;
+  const {w,h,c}=msg;c.clearRect(0,0,w,h);c.beginPath();
+  if(idle||!MU.analyser){for(let i=0;i<=60;i++){const x=i/60*w,y=h/2-Math.sin(i/60*TAU*1.5)*h*0.28;i?c.lineTo(x,y):c.moveTo(x,y);}c.globalAlpha=.5;}
+  else{const buf=MU.scopeBuf;MU.analyser.getFloatTimeDomainData(buf);let st=0;for(let i=1;i<buf.length/2;i++){if(buf[i-1]<0&&buf[i]>=0){st=i;break;}}
+    let pk=0.002;for(let i=0;i<buf.length;i++){const a=Math.abs(buf[i]);if(a>pk)pk=a;}
+    const n=Math.min(360,buf.length-st),k=0.42*h/pk;for(let i=0;i<n;i++){const x=i/(n-1)*w,y=h/2-buf[st+i]*k;i?c.lineTo(x,y):c.moveTo(x,y);}}
+  c.strokeStyle=scopeCol;c.lineWidth=1.6;c.stroke();c.globalAlpha=1;
+}
+function setMusicUI(){
+  const b=$('mPlay');b.setAttribute('aria-pressed',String(MU.playing));b.setAttribute('aria-label',MU.playing?'Pause music':'Play soft music');
+  $('music').classList.toggle('started',MU.started);$('mRain').setAttribute('aria-pressed',String(MU.rain));
+  if(!MU.playing){$('mTitle').textContent='Soft music';$('mNote').textContent='made of sine waves';drawScope(true);}
+}
+function startMusic(){
+  if(!MU.ctx){let ok=false;try{ok=buildAudio();}catch(e){ok=false;}if(!ok){MU.ctx=null;$('mNote').textContent='Audio isn’t available here';return;}}
+  const c=MU.ctx;try{const p=c.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}
+  const now=c.currentTime,g=MU.master.gain;
+  g.cancelScheduledValues(now);g.setValueAtTime(Math.max(0.0001,g.value),now);g.linearRampToValueAtTime(MU.vol*MASTER+0.0001,now+2.5);
+  MU.step=Math.ceil(MU.step/8)*8;MU.nextT=now+0.15;
+  clearInterval(MU.timer);MU.timer=setInterval(schedule,90);
+  MU.playing=true;MU.started=true;setMusicUI();$('mTitle').textContent='Playing';$('mNote').textContent='starting…';schedule();
+}
+function stopMusic(){
+  const c=MU.ctx;clearInterval(MU.timer);MU.timer=null;MU.playing=false;setMusicUI();if(!c)return;
+  const now=c.currentTime,g=MU.master.gain;g.cancelScheduledValues(now);g.setValueAtTime(Math.max(0.0001,g.value),now);g.linearRampToValueAtTime(0.0001,now+0.9);
+  setTimeout(()=>{if(!MU.playing&&c.state==='running')c.suspend().catch(()=>{});},1100);
+}
+$('mPlay').addEventListener('click',()=>{MU.playing?stopMusic():startMusic();});
+$('mVol').addEventListener('input',e=>{MU.vol=+e.target.value;try{localStorage.setItem('scr-music-vol',String(MU.vol));}catch(err){}
+  if(MU.ctx&&MU.playing){const n=MU.ctx.currentTime;MU.master.gain.cancelScheduledValues(n);MU.master.gain.setTargetAtTime(MU.vol*MASTER+0.0001,n,0.08);}});
+$('mRain').addEventListener('click',()=>{MU.rain=!MU.rain;try{localStorage.setItem('scr-music-rain',MU.rain?'1':'0');}catch(e){}
+  if(MU.ctx)MU.rainGain.gain.setTargetAtTime(MU.rain?RAIN:0.0001,MU.ctx.currentTime,0.4);setMusicUI();});
+setMusicUI();
+
+/* ───────── start ───────── */
+readUC();renderSnow();readDayUpd();getLive();
+setInterval(()=>{drawDay();readDayUpd();},60000);
+let last=performance.now(),acc=0,bgAcc=0;
+function loop(now){
+  const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(!reduceMotion){bgAcc+=dt;if(bgAcc>=1/30){try{drawBg(bgAcc);}catch(e){fogged=null;}bgAcc=0;}}
+  if(S1.playing){S1.t+=dt;acc+=dt;if(acc>0.08){acc=0;readA();}}
+  H&&H.update(dt);updArm(dt);updDrone(dt);Dr&&Dr.update(dt);
+  if(MU.playing&&MU.analyser)drawScope(false);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
