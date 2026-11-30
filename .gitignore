@@ -2,3 +2,5 @@
 # index.html is generated from it, so only index.html is published.
 sin-cos-matrix.html
 .DS_Store
+# generated figure pages and fragments (rebuild with node figures/<name>/build.mjs, then python3 figures/embed.py)
+figures/*/out/
